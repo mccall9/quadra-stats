@@ -25,6 +25,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 QUADRA <span className="brand-accent">STATS</span>
               </span>
             </Link>
+            <div className="primary-nav" aria-label="Navegação principal">
+              <Link href="/">Partidas</Link>
+              <Link href="/jogadores">Jogadores</Link>
+            </div>
             <span className="nav-pill">
               <span className="nav-dot" aria-hidden="true" />
               NBA · Dados ao vivo

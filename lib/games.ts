@@ -145,3 +145,38 @@ export async function getHistory(id: string): Promise<Performance[]> {
   }
   return [...games.values()].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 }
+
+export type PlayerAverages = { games: number; min?: number; fg?: number; three?: number; threePct?: number; reb?: number; ast?: number; blk?: number; stl?: number; tov?: number; pts?: number };
+
+/** Season averages from ESPN's named gamelog columns; missing columns stay absent. */
+export async function getPlayerAverages(id: string): Promise<PlayerAverages | null> {
+  const data = await request<{
+    names: string[];
+    seasonTypes?: { displayName: string; summary?: { stats?: { type: string; stats: string[] | string }[] }; categories: { events: { eventId: string }[] }[] }[];
+  }>(common + '/athletes/' + id + '/gamelog', 300);
+  if (!data?.names?.length) return null;
+  const regular = data.seasonTypes?.find((season) => season.displayName.includes('Regular Season'));
+  if (!regular) return null;
+  const averageLine = regular.summary?.stats?.find((line) => line.type === 'avg')?.stats;
+  const stats = Array.isArray(averageLine) ? averageLine : averageLine?.trim().split(/\s+/) ?? [];
+  const index = (name: string) => data.names.indexOf(name);
+  const value = (name: string) => {
+    const i = index(name);
+    if (i < 0 || i >= stats.length) return undefined;
+    const result = Number.parseFloat(stats[i]);
+    return Number.isFinite(result) ? result : undefined;
+  };
+  const pairMade = (name: string) => {
+    const i = index(name);
+    if (i < 0 || i >= stats.length) return undefined;
+    const result = Number.parseFloat(stats[i].split('-')[0]);
+    return Number.isFinite(result) ? result : undefined;
+  };
+  const games = regular.categories.reduce((sum, category) => sum + category.events.length, 0);
+  return {
+    games,
+    min: value('minutes'), fg: value('fieldGoalPct'), three: pairMade('threePointFieldGoalsMade-threePointFieldGoalsAttempted'),
+    threePct: value('threePointPct'), reb: value('totalRebounds'), ast: value('assists'), blk: value('blocks'),
+    stl: value('steals'), tov: value('turnovers'), pts: value('points'),
+  };
+}
