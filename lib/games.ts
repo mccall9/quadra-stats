@@ -1,11 +1,76 @@
-﻿export type Player = [string, number[], number[], number[]];
-export const games: { id: string; label: string; teams: string; players: Player[] }[] = [
-  {id:'ind-lal', label:'Indiana × Los Angeles', teams:'IND / LAL', players:[
-    ['Andrew Nembhard',[15,10,12,19,8,16,13,11,18,21,12,14],[4,1,2,2,2,4,3,2,5,5,3,4],[3,9,5,12,6,4,10,6,9,10,8,7]],
-    ['Aaron Nesmith',[6,19,6,16,17,10,32,13,22,16,8,17],[2,5,4,4,5,7,1,4,4,6,4,3],[1,2,0,3,2,1,4,2,2,1,3,2]]
-  ]},
-  {id:'bos-nyk', label:'Boston × New York', teams:'BOS / NYK', players:[
-    ['Jalen Brunson',[29,22,26,34,30,25,28,21,36,22,31,26],[3,2,5,4,2,3,4,2,4,3,5,2],[8,6,9,7,11,5,9,6,8,4,9,7]],
-    ['Jaylen Brown',[25,21,32,20,29,31,22,26,34,20,23,27],[5,4,7,6,4,3,7,5,8,4,5,6],[2,4,5,3,2,4,6,4,3,5,2,4]]
-  ]}
-];
+﻿const site = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const common = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
+
+type Team = { id: string; abbreviation: string; displayName: string };
+type Competitor = { team: Team; score?: string | { displayValue: string } };
+type Competition = { competitors: Competitor[]; status?: { type: { state: string } } };
+type Athlete = { id: string; displayName: string };
+type Event = { id: string; date: string; competitions: Competition[] };
+export type Game = ReturnType<typeof formatGame>;
+export type Performance = { id: string; opponent: string; date: string; values: number[] };
+
+async function request<T>(url: string, revalidate: number): Promise<T | null> {
+  const response = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(8000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('A fonte de dados da NBA está indisponível.');
+  return response.json() as Promise<T>;
+}
+
+function formatGame(event: Event) {
+  const competition = event.competitions[0];
+  const teams = competition.competitors;
+  return {
+    id: event.id,
+    date: event.date,
+    label: teams.map(({team}) => team.displayName).join(' × '),
+    teams: teams.map(({team}) => team.abbreviation).join(' / '),
+    score: competition.status?.type.state !== 'pre'
+      ? teams.map(({score}) => typeof score === 'string' ? score : score?.displayValue).filter(Boolean).join(' – ')
+      : '',
+  };
+}
+
+export async function listGames(date: string) {
+  const data = await request<{events: Event[]}>(site + '/scoreboard?dates=' + date.replaceAll('-', ''), 60);
+  if (!data) throw new Error('Calendário indisponível.');
+  return (data.events ?? []).map(formatGame);
+}
+
+export async function getMatch(id: string) {
+  if (!/^\d{9}$/.test(id)) return null;
+  const data = await request<{
+    header?: Event;
+    boxscore?: { players?: { statistics: { athletes: { athlete: Athlete }[] }[] }[] };
+  }>(site + '/summary?event=' + id, 60);
+  if (!data?.header?.competitions?.length) return null;
+  const game = formatGame({ ...data.header, id, date: data.header.date ?? '' });
+  const boxPlayers = data.boxscore?.players?.flatMap(team => team.statistics.flatMap(group => group.athletes.map(row => row.athlete))) ?? [];
+  const players = boxPlayers.length ? boxPlayers : (await Promise.all(
+    data.header.competitions[0].competitors.map(async ({team}) => {
+      const roster = await request<{ athletes?: Athlete[] }>(site + '/teams/' + team.id + '/roster', 3600);
+      return roster?.athletes ?? [];
+    }),
+  )).flat();
+  return { game, players: [...new Map(players.map(player => [player.id, player])).values()] };
+}
+
+export async function getHistory(id: string): Promise<Performance[]> {
+  const data = await request<{
+    names: string[];
+    events: Record<string, { gameDate: string; opponent: { abbreviation: string } }>;
+    seasonTypes?: { displayName: string; categories: { events: { eventId: string; stats: string[] }[] }[] }[];
+  }>(common + '/athletes/' + id + '/gamelog', 300);
+  if (!data?.seasonTypes) return [];
+  const regular = data.seasonTypes.find(season => season.displayName.includes('Regular Season'));
+  const columns = ['points', 'totalRebounds', 'assists'].map(key => data.names.indexOf(key));
+  if (columns.includes(-1)) return [];
+  const games = new Map<string, Performance>();
+  for (const row of regular?.categories.flatMap(category => category.events) ?? []) {
+    const event = data.events[row.eventId];
+    const values = columns.map(index => Number.parseInt(row.stats[index], 10));
+    if (event?.opponent && values.every(Number.isFinite)) {
+      games.set(row.eventId, { id: row.eventId, date: event.gameDate, opponent: event.opponent.abbreviation, values });
+    }
+  }
+  return [...games.values()].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+}
