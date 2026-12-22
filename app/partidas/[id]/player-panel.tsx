@@ -147,30 +147,35 @@ export function PlayerPanel({
       </div>
 
       <div className="controls-stack">
-        <div className="segmented" role="group" aria-label="Métrica">
-          {metrics.map((label, index) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={metric === index}
-              onClick={() => selectMetric(index)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="metric-control">
+          <span className="control-caption">Métrica</span>
+          <div className="segmented metric-tabs" role="group" aria-label="Métrica">
+            {metrics.map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={metric === index}
+                onClick={() => selectMetric(index)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-
-        <div className="segmented" role="group" aria-label="Período">
-          {periods.map(([count, label]) => (
-            <button
-              key={count}
-              type="button"
-              aria-pressed={period === count}
-              onClick={() => selectPeriod(count)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="period-control">
+          <span className="control-caption">Período</span>
+          <div className="segmented period-tabs" role="group" aria-label="Período">
+            {periods.map(([count, label]) => (
+              <button
+                key={count}
+                type="button"
+                aria-pressed={period === count}
+                onClick={() => selectPeriod(count)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

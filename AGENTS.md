@@ -1,11 +1,9 @@
-﻿# Regras do projeto Quadra Stats
+# Pulso Esportivo: design rules
 
-- Leia o código existente antes de alterar; preserve Next.js App Router, React e TypeScript, interface em pt-BR.
-- Não invente dados. Use apenas as fontes ESPN especificadas em `lib/games.ts`; trate erro, resposta vazia e timeout de 8 segundos.
-- PropsMadness é referência de organização e densidade. Não copie marca, logo ou textos.
-- Fontes: ESPN SITE para placar e partidas (cache 60 s), roster (1 h), COMMON gamelog (5 min). Fotos e logos seguem os fallbacks ESPN existentes.
-- Mantenha o design: fundo `#1C1D1F`, painel `#0A0A0A`, texto `#F4F4F5`, secundário `#A1A1AA`, destaque `#EAB308`, acima verde `#15803D`/`#4ADE80`, abaixo vermelho `#DC2626`/`#F87171`.
-- Controles devem funcionar com mouse, toque e teclado, ter foco visível, estado desativado e altura mínima de 44 px; grupos quebram linha no celular. Evite overflow horizontal a 390 px.
-- Não crie mercados, odds ou métricas sem dados confirmados em `data.names` do gamelog.
-- Ao voltar da partida, preserve a data. Gráfico acessível a toque e foco; históricos em ordem mais recente primeiro.
-- Antes de cada etapa, confira as fontes e os componentes afetados. Rode `npm run build` ao final de cada etapa e valide números com pelo menos um histórico real.
+- Use the Pulso Esportivo name and its original pulse mark across the interface; do not reproduce another sports site's branding or screen copy.
+- Use Inter Variable, dark glass surfaces, restrained yellow emphasis, readable contrast, and consistent 8 to 12 px corner radii.
+- Keep navigation visibly selected and accessible with `aria-current`; use at least 42 px controls, `aria-pressed` for selected filters, and a clear keyboard focus ring.
+- Long filter groups scroll inside their own container; never let them create horizontal page scrolling on mobile.
+- Keep team/player logos and photos sourced from the available ESPN fields or documented ESPN CDN fallbacks. Preserve image sizing and fallback initials.
+- Do not invent statistics or odds. Do not add betting actions or betting markets.
+- Check all routes at desktop and 375 px mobile width after UI changes. Run `npm run typecheck` and `npm run build` before publishing.
