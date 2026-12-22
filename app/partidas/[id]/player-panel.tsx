@@ -234,6 +234,66 @@ export function PlayerPanel({
           </div>
         </div>
       </div>
+
+      <section className="analysis-section" aria-labelledby="recent-analysis-title">
+        <div className="analysis-heading">
+          <div>
+            <span className="section-kicker">RECORTE ATUAL</span>
+            <h3 id="recent-analysis-title">Leitura do desempenho</h3>
+          </div>
+          <span className="analysis-sample">{sample.length} jogos analisados</span>
+        </div>
+        <div className="insight-grid">
+          <article className="insight-card">
+            <span>Melhor resultado</span>
+            <strong>{sample.length ? Math.max(...sample) : '—'}</strong>
+            <small>{metrics[metric].toLowerCase()}</small>
+          </article>
+          <article className="insight-card">
+            <span>Média do recorte</span>
+            <strong>{average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</strong>
+            <small>{average >= line ? 'acima' : 'abaixo'} da linha {line.toLocaleString('pt-BR')}</small>
+          </article>
+          <article className="insight-card">
+            <span>Jogos acima da linha</span>
+            <strong>{overCount}<em>/{sample.length}</em></strong>
+            <small>no período selecionado</small>
+          </article>
+        </div>
+      </section>
+
+      <section className="history-section" aria-labelledby="history-title">
+        <div className="analysis-heading">
+          <div>
+            <span className="section-kicker">JOGO A JOGO</span>
+            <h3 id="history-title">Histórico detalhado</h3>
+          </div>
+          <span className="analysis-sample">{period === 0 ? 'Temporada' : `Últimos ${period}`}</span>
+        </div>
+        <div className="history-table-wrap">
+          <table className="history-table">
+            <thead>
+              <tr><th>Data</th><th>Adversário</th><th>{metrics[metric]}</th><th>Resultado</th></tr>
+            </thead>
+            <tbody>
+              {[...games].reverse().map((game) => {
+                const value = getValue(game, metric);
+                const date = new Intl.DateTimeFormat('pt-BR', {
+                  day: '2-digit', month: 'short', timeZone: 'America/Fortaleza',
+                }).format(new Date(game.date));
+                const beatLine = value > line;
+                return (
+                  <tr key={`history-${game.id}`}>
+                    <td>{date}</td><td>vs {game.opponent}</td><td className="history-value">{value}</td>
+                    <td><span className={`result-tag ${beatLine ? 'result-over' : 'result-under'}`}>{beatLine ? 'Acima' : 'Abaixo'}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="analysis-note">Histórico estatístico para análise. Não representa cotação nem garantia de resultado futuro.</p>
+      </section>
     </section>
   );
 }
