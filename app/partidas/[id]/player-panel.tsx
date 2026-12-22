@@ -162,7 +162,7 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
         <div className="hitrate-card avg-card">
           <div className="hitrate-top">
             <span className="hitrate-label">Média ({sample.length}j)</span>
-            <span className="hitrate-pct" style={{ color: '#60a5fa' }}>
+            <span className="hitrate-pct" style={{ color: '#fafafa' }}>
               {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
             </span>
           </div>
@@ -174,7 +174,7 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
               className="hitrate-bar-fill"
               style={{
                 width: `${Math.min(100, (average / ceiling) * 100)}%`,
-                background: 'linear-gradient(90deg, #3b82f6, #6366f1)',
+                background: '#fafafa',
               }}
             />
           </div>
@@ -199,6 +199,13 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
         </div>
 
         <div className="plot-wrap">
+          <div className="avg-line-layer" aria-hidden="true">
+            <div className="avg-line" style={{ bottom: `${linePercent}%` }}>
+              <span className="avg-tag">
+                Linha {line.toLocaleString('pt-BR')}
+              </span>
+            </div>
+          </div>
           <div
             className="plot"
             role="img"
@@ -219,20 +226,7 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
                   key={games[index].id}
                   title={`${dateLabel} · vs ${labels[index]} · ${value} ${metrics[metric]}`}
                 >
-                  <div className="track" style={{ position: 'relative' }}>
-                    {index === 0 && (
-                      <div
-                        className="avg-line"
-                        style={{
-                          bottom: `${linePercent}%`,
-                          width: `${Math.max(100, sample.length * 116)}%`,
-                        }}
-                      >
-                        <span className="avg-tag">
-                          Linha {line.toLocaleString('pt-BR')}
-                        </span>
-                      </div>
-                    )}
+                  <div className="track">
                     <span className={isOver ? 'val-over' : 'val-under'}>{value}</span>
                     <div
                       className={`bar ${isOver ? 'over' : 'under'}`}

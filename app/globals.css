@@ -447,6 +447,25 @@ h1 {
   max-height: 540px;
   overflow-y: auto;
   padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.players-list::-webkit-scrollbar,
+.plot::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.players-list::-webkit-scrollbar-track,
+.plot::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.players-list::-webkit-scrollbar-thumb,
+.plot::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
 }
 
 .player-item {
@@ -711,13 +730,21 @@ h1 {
   position: relative;
 }
 
+.avg-line-layer {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 190px;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .avg-line {
   position: absolute;
   left: 0;
   right: 0;
   border-top: 1px dashed rgba(255, 255, 255, 0.45);
-  pointer-events: none;
-  z-index: 2;
 }
 
 .avg-tag {
@@ -739,7 +766,9 @@ h1 {
   grid-auto-columns: minmax(34px, 1fr);
   gap: 6px;
   overflow-x: auto;
-  padding: 4px 2px 4px;
+  padding: 4px 2px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .column {
