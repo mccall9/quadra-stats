@@ -1,30 +1,65 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Performance } from '../../../lib/games';
 
-const metrics = ['Pontos', 'Rebotes', 'Assistências'] as const;
+const metrics = ['Pontos', 'Rebotes', 'Assistências', 'PRA'] as const;
 const periods = [
-  [5, 'Últimos 5'],
-  [10, 'Últimos 10'],
+  [5, 'Últ. 5'],
+  [10, 'Últ. 10'],
+  [20, 'Últ. 20'],
   [0, 'Temporada'],
 ] as const;
+
+function getValue(game: Performance, metricIndex: number) {
+  if (metricIndex === 3) {
+    return (game.values[0] ?? 0) + (game.values[1] ?? 0) + (game.values[2] ?? 0);
+  }
+  return game.values[metricIndex] ?? 0;
+}
+
+function calcHitRate(games: Performance[], metricIndex: number, line: number) {
+  if (!games.length) return { hits: 0, total: 0, pct: 0 };
+  const hits = games.filter((g) => getValue(g, metricIndex) > line).length;
+  return { hits, total: games.length, pct: Math.round((hits / games.length) * 100) };
+}
+
+function pctColor(pct: number) {
+  if (pct >= 65) return '#22c55e';
+  if (pct >= 45) return '#eab308';
+  return '#ef4444';
+}
 
 export function PlayerPanel({ name, history }: { name: string; history: Performance[] }) {
   const [metric, selectMetric] = useState(0);
   const [period, selectPeriod] = useState(10);
 
+  const seasonAvg = useMemo(() => {
+    if (!history.length) return 0;
+    return history.reduce((sum, g) => sum + getValue(g, metric), 0) / history.length;
+  }, [history, metric]);
+
+  const [customLines, setCustomLines] = useState<Record<number, number>>({});
+  const line = customLines[metric] ?? Math.floor(seasonAvg) + 0.5;
+
+  const setLine = (val: number) => {
+    const safe = Math.max(0, Math.round(val * 2) / 2);
+    setCustomLines((prev) => ({ ...prev, [metric]: safe }));
+  };
+
   const games = period === 0 ? history : history.slice(-period);
-  const sample = games.map((game) => game.values[metric]);
+  const sample = games.map((game) => getValue(game, metric));
   const labels = games.map((game) => game.opponent);
-  const average = sample.reduce((sum, value) => sum + value, 0) / sample.length;
-  const maxVal = Math.max(...sample);
-  const minVal = Math.min(...sample);
-  const seasonAvg =
-    history.reduce((sum, game) => sum + game.values[metric], 0) / history.length;
-  const diff = average - seasonAvg;
-  const ceiling = Math.max(1, maxVal) * 1.18;
-  const avgPercent = Math.min(100, Math.max(0, (average / ceiling) * 100));
+  const average = sample.length
+    ? sample.reduce((sum, value) => sum + value, 0) / sample.length
+    : 0;
+  const maxVal = Math.max(1, ...sample, line);
+  const ceiling = maxVal * 1.18;
+  const linePercent = Math.min(98, Math.max(2, (line / ceiling) * 100));
+
+  const hrSeason = calcHitRate(history, metric, line);
+  const hr10 = calcHitRate(history.slice(-10), metric, line);
+  const hr5 = calcHitRate(history.slice(-5), metric, line);
 
   return (
     <section className="panel" aria-label="Desempenho">
@@ -33,9 +68,38 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
           <div className="eyebrow">Ficha do jogador</div>
           <h2>{name}</h2>
         </div>
-        <span className="count-badge">
-          {sample.length} {sample.length === 1 ? 'jogo' : 'jogos'}
-        </span>
+
+        <div className="line-control" aria-label="Ajustar linha">
+          <span className="line-label">Linha</span>
+          <button
+            type="button"
+            className="line-step"
+            onClick={() => setLine(line - 0.5)}
+            aria-label="Diminuir linha em 0,5"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            className="line-input"
+            value={line}
+            onChange={(e) => {
+              const parsed = Number.parseFloat(e.target.value);
+              if (Number.isFinite(parsed)) setLine(parsed);
+            }}
+            aria-label="Valor da linha"
+          />
+          <button
+            type="button"
+            className="line-step"
+            onClick={() => setLine(line + 0.5)}
+            aria-label="Aumentar linha em 0,5"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       <div className="controls-stack">
@@ -43,6 +107,7 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
           {metrics.map((label, index) => (
             <button
               key={label}
+              type="button"
               aria-pressed={metric === index}
               onClick={() => selectMetric(index)}
             >
@@ -55,6 +120,7 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
           {periods.map(([count, label]) => (
             <button
               key={count}
+              type="button"
               aria-pressed={period === count}
               onClick={() => selectPeriod(count)}
             >
@@ -64,47 +130,70 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
         </div>
       </div>
 
-      <div className="kpi-grid" aria-live="polite">
-        <div className="kpi-card highlight">
-          <div className="kpi-label">Média</div>
-          <div className="kpi-value">
-            {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+      <div className="hitrate-grid" aria-live="polite">
+        {[
+          { label: 'Temporada', data: hrSeason },
+          { label: 'Últ. 10', data: hr10 },
+          { label: 'Últ. 5', data: hr5 },
+        ].map(({ label, data }) => {
+          const color = pctColor(data.pct);
+          return (
+            <div className="hitrate-card" key={label}>
+              <div className="hitrate-top">
+                <span className="hitrate-label">{label}</span>
+                <span className="hitrate-pct" style={{ color }}>
+                  {data.pct}%
+                </span>
+              </div>
+              <div className="hitrate-fraction">
+                <strong>{data.hits}</strong> / {data.total} jogos acima de{' '}
+                {line.toLocaleString('pt-BR')}
+              </div>
+              <div className="hitrate-bar-bg">
+                <div
+                  className="hitrate-bar-fill"
+                  style={{ width: `${data.pct}%`, background: color }}
+                />
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="hitrate-card avg-card">
+          <div className="hitrate-top">
+            <span className="hitrate-label">Média ({sample.length}j)</span>
+            <span className="hitrate-pct" style={{ color: '#60a5fa' }}>
+              {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+            </span>
           </div>
-          <div className="kpi-sub">{metrics[metric]} / jogo</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Máximo</div>
-          <div className="kpi-value">{maxVal}</div>
-          <div className="kpi-sub">no recorte</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Mínimo</div>
-          <div className="kpi-value">{minVal}</div>
-          <div className="kpi-sub">no recorte</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">vs Temporada</div>
-          <div className="kpi-value" style={{ color: diff >= 0 ? '#34d399' : '#98a6c2' }}>
-            {diff >= 0 ? '+' : ''}
-            {diff.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+          <div className="hitrate-fraction">
+            Temporada: <strong>{seasonAvg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</strong>
           </div>
-          <div className="kpi-sub">
-            média geral: {seasonAvg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+          <div className="hitrate-bar-bg">
+            <div
+              className="hitrate-bar-fill"
+              style={{
+                width: `${Math.min(100, (average / ceiling) * 100)}%`,
+                background: 'linear-gradient(90deg, #3b82f6, #6366f1)',
+              }}
+            />
           </div>
         </div>
       </div>
 
       <div className="chart-box">
         <div className="chart-legend">
-          <strong>{metrics[metric]} por partida</strong>
+          <strong>
+            {metrics[metric]} vs linha {line.toLocaleString('pt-BR')}
+          </strong>
           <div className="legend-items">
             <span>
-              <span className="legend-dot good" />
-              ≥ Média
+              <span className="legend-dot over" />
+              Acima ({sample.filter((v) => v > line).length})
             </span>
             <span>
-              <span className="legend-dot below" />
-              Abaixo
+              <span className="legend-dot under" />
+              Abaixo ({sample.filter((v) => v <= line).length})
             </span>
           </div>
         </div>
@@ -120,33 +209,34 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
             }
           >
             {sample.map((value, index) => {
-              const isAbove = value >= average;
+              const isOver = value > line;
+              const dateLabel = new Intl.DateTimeFormat('pt-BR', {
+                timeZone: 'America/Fortaleza',
+              }).format(new Date(games[index].date));
               return (
                 <div
                   className="column"
                   key={games[index].id}
-                  title={new Intl.DateTimeFormat('pt-BR', {
-                    timeZone: 'America/Fortaleza',
-                  }).format(new Date(games[index].date))}
+                  title={`${dateLabel} · vs ${labels[index]} · ${value} ${metrics[metric]}`}
                 >
                   <div className="track" style={{ position: 'relative' }}>
                     {index === 0 && (
                       <div
                         className="avg-line"
                         style={{
-                          bottom: `${avgPercent}%`,
-                          width: `${sample.length * 115}%`,
+                          bottom: `${linePercent}%`,
+                          width: `${Math.max(100, sample.length * 116)}%`,
                         }}
                       >
                         <span className="avg-tag">
-                          Méd {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+                          Linha {line.toLocaleString('pt-BR')}
                         </span>
                       </div>
                     )}
-                    <span>{value}</span>
+                    <span className={isOver ? 'val-over' : 'val-under'}>{value}</span>
                     <div
-                      className={`bar ${isAbove ? 'above' : 'below'}`}
-                      style={{ height: `${(value / ceiling) * 100}%` }}
+                      className={`bar ${isOver ? 'over' : 'under'}`}
+                      style={{ height: `${Math.max(2, (value / ceiling) * 100)}%` }}
                     />
                   </div>
                   <span className="opp-pill">{labels[index]}</span>
