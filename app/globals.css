@@ -554,6 +554,7 @@ h1 {
   display: grid;
   gap: 2px;
   max-height: 500px;
+  overflow-x: hidden;
   overflow-y: auto;
   padding-right: 4px;
   scrollbar-width: thin;
@@ -581,6 +582,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
