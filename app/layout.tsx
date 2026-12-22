@@ -29,7 +29,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link href="/">Partidas</Link>
               <Link href="/jogadores">Jogadores</Link>
             </div>
-            <span className="nav-pill">
+            <span className="nav-pill" aria-label="NBA · Dados ao vivo">
               <span className="nav-dot" aria-hidden="true" />
               NBA · Dados ao vivo
             </span>
