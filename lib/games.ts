@@ -38,6 +38,7 @@ export type TeamSide = {
 
 export type Game = ReturnType<typeof formatGame>;
 export type PlayerInfo = {
+  team?: string;
   id: string;
   displayName: string;
   position: string;
@@ -103,13 +104,13 @@ export async function getMatch(id: string) {
   if (!/^\d{9}$/.test(id)) return null;
   const data = await request<{
     header?: Event;
-    boxscore?: { players?: { statistics: { athletes: { athlete: Athlete }[] }[] }[] };
+    boxscore?: { players?: { team?: { abbreviation?: string }; statistics: { athletes: { athlete: Athlete }[] }[] }[] };
   }>(site + '/summary?event=' + id, 60);
   if (!data?.header?.competitions?.length) return null;
   const game = formatGame({ ...data.header, id, date: data.header.date ?? '' });
   const boxPlayers =
     data.boxscore?.players?.flatMap((team) =>
-      team.statistics.flatMap((group) => group.athletes.map((row) => mapAthlete(row.athlete))),
+      team.statistics.flatMap((group) => group.athletes.map((row) => ({ ...mapAthlete(row.athlete), team: team.team?.abbreviation }))),
     ) ?? [];
   const players = boxPlayers.length
     ? boxPlayers
@@ -117,7 +118,7 @@ export async function getMatch(id: string) {
         await Promise.all(
           data.header.competitions[0].competitors.map(async ({ team }) => {
             const roster = await request<{ athletes?: Athlete[] }>(site + '/teams/' + team.id + '/roster', 3600);
-            return (roster?.athletes ?? []).map(mapAthlete);
+            return (roster?.athletes ?? []).map((athlete) => ({ ...mapAthlete(athlete), team: team.abbreviation }));
           }),
         )
       ).flat();

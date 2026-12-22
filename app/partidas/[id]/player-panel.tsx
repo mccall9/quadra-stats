@@ -82,7 +82,7 @@ export function PlayerPanel({
           />
           <div>
             <div className="player-meta">
-              {matchLabel}
+              {player.team ? `${player.team} · ` : ''}{matchLabel}
               {player.position ? ` · ${player.position}` : ''}
             </div>
             <h2>{player.displayName}</h2>
@@ -92,6 +92,19 @@ export function PlayerPanel({
             </div>
           </div>
         </div>
+
+        <dl className="season-stats">
+          {['PTS', 'REB', 'AST'].map((label, index) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {history.length
+                  ? (history.reduce((sum, g) => sum + getValue(g, index), 0) / history.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+                  : '—'}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="line-control" aria-label="Ajustar linha">
           <span className="line-label">Linha</span>
@@ -228,6 +241,7 @@ export function PlayerPanel({
                     />
                   </div>
                   <span className="opp-pill">{labels[index]}</span>
+                  <small className="bar-date">{dateLabel.slice(0, 5)}</small>
                 </div>
               );
             })}
