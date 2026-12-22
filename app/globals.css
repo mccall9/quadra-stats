@@ -1248,3 +1248,20 @@ body{background:var(--bg)}
 .standing-name{min-width:0}.standing-name strong,.standing-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.standing-name strong{color:var(--text);font-size:12px}.standing-name small{margin-top:3px;color:var(--subtle);font-size:10px}
 .standing-record{color:var(--text);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}.standing-record small{display:block;margin-top:3px;color:var(--subtle);font-size:10px}
 @media(max-width:650px){.standings-grid{grid-template-columns:1fr}}
+
+/* Keep narrow-screen navigation on its own row; chart/table scrolling stays
+   inside their panels instead of widening the page. */
+@media (max-width: 600px) {
+  .site-nav { flex-wrap: wrap; row-gap: 8px; }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .primary-nav {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .chart-box, .plot-wrap, .history-section { min-width: 0; max-width: 100%; }
+}
