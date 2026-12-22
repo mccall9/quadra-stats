@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import type { Performance, PlayerInfo } from '../../../lib/games';
 import { AvatarImage } from '../../avatar-image';
 
-const metrics = ['Pontos', 'Rebotes', 'Assistências', 'PRA'] as const;
+const metrics = ['Pontos', 'Rebotes', 'Assistências', 'PRA', 'Cestas de 3', 'Minutos', 'Roubos', 'Tocos', 'Turnovers', 'Faltas', 'Lances livres tentados'] as const;
 const periods = [
   [5, 'Últ. 5'],
   [10, 'Últ. 10'],
@@ -16,6 +16,13 @@ function getValue(game: Performance, metricIndex: number) {
   if (metricIndex === 3) {
     return (game.values[0] ?? 0) + (game.values[1] ?? 0) + (game.values[2] ?? 0);
   }
+  if (metricIndex === 4) return game.values[3] ?? 0;
+  if (metricIndex === 5) return game.values[4] ?? 0;
+  if (metricIndex === 6) return game.values[5] ?? 0;
+  if (metricIndex === 7) return game.values[6] ?? 0;
+  if (metricIndex === 8) return game.values[7] ?? 0;
+  if (metricIndex === 9) return game.values[8] ?? 0;
+  if (metricIndex === 10) return game.values[9] ?? 0;
   return game.values[metricIndex] ?? 0;
 }
 

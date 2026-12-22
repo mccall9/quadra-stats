@@ -45,6 +45,7 @@ export type PlayerInfo = {
   headshot: string;
 };
 export type Performance = { id: string; opponent: string; date: string; values: number[] };
+export type StandingTeam = { id: string; abbr: string; name: string; logo: string; wins: number; losses: number; winPercent: string; streak: string; lastTen: string; conference: string };
 
 async function request<T>(url: string, revalidate: number): Promise<T | null> {
   const response = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(8000) });
@@ -91,6 +92,17 @@ export async function listGames(date: string) {
   return (data.events ?? []).map(formatGame);
 }
 
+/** Standings from ESPN's public conference standings endpoint. */
+export async function listStandings(): Promise<StandingTeam[]> {
+  const data = await request<{ children?: { name: string; standings?: { entries?: { team: Team; stats: { name: string; displayValue: string }[] }[] } }[] }>(
+    'https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?region=us&lang=en&contentorigin=espn&sort=winpercent%3Adesc', 300,
+  );
+  return (data?.children ?? []).flatMap((conference) => (conference.standings?.entries ?? []).map((entry) => {
+    const stat = (name: string) => entry.stats.find((item) => item.name === name)?.displayValue ?? '';
+    return { id: entry.team.id, abbr: entry.team.abbreviation, name: entry.team.displayName, logo: teamLogoUrl(entry.team), wins: Number.parseInt(stat('wins'), 10) || 0, losses: Number.parseInt(stat('losses'), 10) || 0, winPercent: stat('winPercent'), streak: stat('streak'), lastTen: stat('Last Ten Games'), conference: conference.name };
+  }));
+}
+
 function mapAthlete(a: Athlete): PlayerInfo {
   return {
     id: a.id,
@@ -125,6 +137,13 @@ export async function getMatch(id: string) {
   return { game, players: [...new Map(players.map((player) => [player.id, player])).values()] };
 }
 
+/** ESPN active roster for an NBA team. */
+export async function getTeamRoster(id: string): Promise<PlayerInfo[]> {
+  if (!/^\d+$/.test(id)) return [];
+  const data = await request<{ athletes?: Athlete[] }>(site + '/teams/' + id + '/roster', 3600);
+  return (data?.athletes ?? []).map((athlete) => mapAthlete(athlete));
+}
+
 export async function getHistory(id: string): Promise<Performance[]> {
   const data = await request<{
     names: string[];
@@ -133,12 +152,20 @@ export async function getHistory(id: string): Promise<Performance[]> {
   }>(common + '/athletes/' + id + '/gamelog', 300);
   if (!data?.seasonTypes) return [];
   const regular = data.seasonTypes.find((season) => season.displayName.includes('Regular Season'));
-  const columns = ['points', 'totalRebounds', 'assists'].map((key) => data.names.indexOf(key));
+  const columns = ['points', 'totalRebounds', 'assists', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', 'minutes', 'steals', 'blocks', 'turnovers', 'fouls', 'freeThrowsMade-freeThrowsAttempted'].map((key) => data.names.indexOf(key));
   if (columns.includes(-1)) return [];
   const games = new Map<string, Performance>();
   for (const row of regular?.categories.flatMap((category) => category.events) ?? []) {
     const event = data.events[row.eventId];
-    const values = columns.map((index) => Number.parseInt(row.stats[index], 10));
+    const values = columns.map((index) => {
+      const raw = row.stats[index];
+      if (index === columns[3] || index === columns[9]) return Number.parseInt(raw.split('-')[index === columns[9] ? 1 : 0], 10);
+      if (index === columns[4]) {
+        const [minutes, seconds] = raw.split(':').map(Number);
+        return Number.isFinite(minutes) ? minutes + (seconds || 0) / 60 : Number.parseFloat(raw);
+      }
+      return Number.parseFloat(raw);
+    });
     if (event?.opponent && values.every(Number.isFinite)) {
       games.set(row.eventId, { id: row.eventId, date: event.gameDate, opponent: event.opponent.abbreviation, values });
     }

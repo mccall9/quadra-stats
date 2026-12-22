@@ -1220,3 +1220,31 @@ body{background:var(--bg)}
 .site-header{background:rgba(10,10,10,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 @media(max-width:1050px){.player-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-submit{width:100%}}
 @media(max-width:600px){.primary-nav{margin-left:8px;gap:0}.primary-nav a{min-height:36px;padding:0 9px;font-size:12px}.site-nav{gap:6px}.brand-text{white-space:nowrap;font-size:12px}.nav-pill{width:28px;height:28px;flex:0 0 28px;justify-content:center;padding:0;font-size:0}.player-filters{grid-template-columns:1fr;margin-top:16px;padding:13px}.players-hero{align-items:flex-start}.players-hero .date-form{width:100%;flex-wrap:wrap}.player-directory{overflow-x:auto;overscroll-behavior-x:contain}.directory-heading,.directory-row{padding-inline:12px}}
+
+.soccer-filters{grid-template-columns:minmax(190px,1fr) minmax(190px,1fr) auto}
+.soccer-leagues{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:thin}
+.soccer-leagues a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;flex:0 0 auto;border:1px solid var(--border);border-radius:999px;background:var(--surface-raised);color:var(--muted);font-size:12px;text-decoration:none}
+.soccer-leagues a:hover,.soccer-leagues a.active{color:var(--text);border-color:var(--border-strong);background:var(--surface-hover)}
+.soccer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.soccer-card{min-width:0;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(10,10,10,.68);box-shadow:0 18px 55px rgba(0,0,0,.15);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.soccer-card-top,.soccer-card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px}
+.soccer-state{padding:4px 8px;border:1px solid var(--border);border-radius:999px;color:var(--muted);white-space:nowrap}
+.soccer-state.in{color:#4ade80;border-color:rgba(74,222,128,.24)}
+.soccer-teams{display:grid;gap:12px;margin:22px 0;padding:0 0 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.soccer-team,.soccer-team-name{display:flex;align-items:center;min-width:0}
+.soccer-team{justify-content:space-between;gap:10px;color:var(--text);font-size:14px}
+.soccer-team-name{gap:10px}.soccer-team-name img{width:28px;height:28px;flex:0 0 28px;object-fit:contain}.soccer-team-name>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soccer-team strong{font-size:16px;font-variant-numeric:tabular-nums}
+.soccer-card-foot{align-items:flex-start;flex-direction:column;gap:5px}.soccer-source{margin-top:14px;color:var(--subtle);font-size:11px}
+@media(max-width:900px){.soccer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.soccer-grid{grid-template-columns:1fr}.soccer-filters{grid-template-columns:1fr}.soccer-card{padding:14px}}
+.standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.standing-panel{overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(10,10,10,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.standing-title{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.standing-title h2{margin:0;color:var(--text);font-size:13px}
+.standing-row{display:grid;grid-template-columns:22px 30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 15px;border-top:1px solid rgba(255,255,255,.07);color:var(--muted);text-decoration:none;transition:background .16s ease}
+.standing-row:hover{background:rgba(255,255,255,.055)}
+.standing-rank{color:var(--subtle);font-size:11px;text-align:center}.standing-row img{width:28px;height:28px;object-fit:contain}
+.standing-name{min-width:0}.standing-name strong,.standing-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.standing-name strong{color:var(--text);font-size:12px}.standing-name small{margin-top:3px;color:var(--subtle);font-size:10px}
+.standing-record{color:var(--text);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}.standing-record small{display:block;margin-top:3px;color:var(--subtle);font-size:10px}
+@media(max-width:650px){.standings-grid{grid-template-columns:1fr}}

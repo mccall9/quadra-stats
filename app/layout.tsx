@@ -28,10 +28,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="primary-nav" aria-label="Navegação principal">
               <Link href="/">Partidas</Link>
               <Link href="/jogadores">Jogadores</Link>
+              <Link href="/futebol">Futebol</Link>
+              <Link href="/times">Times</Link>
             </div>
-            <span className="nav-pill" aria-label="NBA · Dados ao vivo">
+            <span className="nav-pill" aria-label="NBA e futebol · Dados ao vivo">
               <span className="nav-dot" aria-hidden="true" />
-              NBA · Dados ao vivo
+              NBA · Futebol
             </span>
           </nav>
         </header>
