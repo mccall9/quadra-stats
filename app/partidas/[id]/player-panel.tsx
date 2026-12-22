@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import { useMemo, useState } from 'react';
-import type { Performance } from '../../../lib/games';
+import type { Performance, PlayerInfo } from '../../../lib/games';
+import { AvatarImage } from '../../avatar-image';
 
 const metrics = ['Pontos', 'Rebotes', 'Assistências', 'PRA'] as const;
 const periods = [
@@ -24,13 +25,20 @@ function calcHitRate(games: Performance[], metricIndex: number, line: number) {
   return { hits, total: games.length, pct: Math.round((hits / games.length) * 100) };
 }
 
-function pctColor(pct: number) {
-  if (pct >= 65) return '#22c55e';
-  if (pct >= 45) return '#eab308';
-  return '#ef4444';
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '') + (parts[parts.length - 1]?.[0] ?? '')).toUpperCase();
 }
 
-export function PlayerPanel({ name, history }: { name: string; history: Performance[] }) {
+export function PlayerPanel({
+  player,
+  matchLabel,
+  history,
+}: {
+  player: PlayerInfo;
+  matchLabel: string;
+  history: Performance[];
+}) {
   const [metric, selectMetric] = useState(0);
   const [period, selectPeriod] = useState(10);
 
@@ -60,13 +68,29 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
   const hrSeason = calcHitRate(history, metric, line);
   const hr10 = calcHitRate(history.slice(-10), metric, line);
   const hr5 = calcHitRate(history.slice(-5), metric, line);
+  const overCount = sample.filter((v) => v > line).length;
 
   return (
-    <section className="panel" aria-label="Desempenho">
+    <section className="panel player-panel" aria-label="Desempenho">
       <div className="player-title-row">
-        <div>
-          <div className="eyebrow">Ficha do jogador</div>
-          <h2>{name}</h2>
+        <div className="player-hero">
+          <AvatarImage
+            src={player.headshot}
+            alt={player.displayName}
+            fallback={getInitials(player.displayName)}
+            className="player-hero-avatar"
+          />
+          <div>
+            <div className="player-meta">
+              {matchLabel}
+              {player.position ? ` · ${player.position}` : ''}
+            </div>
+            <h2>{player.displayName}</h2>
+            <div className="player-prop-sub">
+              Mais de <strong>{line.toLocaleString('pt-BR')}</strong>{' '}
+              {metrics[metric].toLowerCase()}
+            </div>
+          </div>
         </div>
 
         <div className="line-control" aria-label="Ajustar linha">
@@ -135,76 +159,46 @@ export function PlayerPanel({ name, history }: { name: string; history: Performa
           { label: 'Temporada', data: hrSeason },
           { label: 'Últ. 10', data: hr10 },
           { label: 'Últ. 5', data: hr5 },
-        ].map(({ label, data }) => {
-          const color = pctColor(data.pct);
-          return (
-            <div className="hitrate-card" key={label}>
-              <div className="hitrate-top">
-                <span className="hitrate-label">{label}</span>
-                <span className="hitrate-pct" style={{ color }}>
-                  {data.pct}%
-                </span>
-              </div>
-              <div className="hitrate-fraction">
-                <strong>{data.hits}</strong> / {data.total} jogos acima de{' '}
-                {line.toLocaleString('pt-BR')}
-              </div>
-              <div className="hitrate-bar-bg">
-                <div
-                  className="hitrate-bar-fill"
-                  style={{ width: `${data.pct}%`, background: color }}
-                />
-              </div>
+        ].map(({ label, data }) => (
+          <div className="hitrate-card" key={label}>
+            <div className="hitrate-main">
+              {data.hits}/{data.total}
             </div>
-          );
-        })}
+            <div className="hitrate-label">{label}</div>
+            <div className="hitrate-sub">{data.pct}%</div>
+          </div>
+        ))}
 
-        <div className="hitrate-card avg-card">
-          <div className="hitrate-top">
-            <span className="hitrate-label">Média ({sample.length}j)</span>
-            <span className="hitrate-pct" style={{ color: '#fafafa' }}>
-              {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
-            </span>
+        <div className="hitrate-card">
+          <div className="hitrate-main">
+            {average.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
           </div>
-          <div className="hitrate-fraction">
-            Temporada: <strong>{seasonAvg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</strong>
-          </div>
-          <div className="hitrate-bar-bg">
-            <div
-              className="hitrate-bar-fill"
-              style={{
-                width: `${Math.min(100, (average / ceiling) * 100)}%`,
-                background: '#fafafa',
-              }}
-            />
-          </div>
+          <div className="hitrate-label">Média ({sample.length}j)</div>
+          <div className="hitrate-sub">linha {line.toLocaleString('pt-BR')}</div>
         </div>
       </div>
 
       <div className="chart-box">
         <div className="chart-legend">
-          <strong>
-            {metrics[metric]} vs linha {line.toLocaleString('pt-BR')}
-          </strong>
+          <div className="chart-title-group">
+            <strong>{metrics[metric]} por jogo</strong>
+            <span className="line-pill">Linha {line.toLocaleString('pt-BR')}</span>
+          </div>
           <div className="legend-items">
             <span>
               <span className="legend-dot over" />
-              Acima ({sample.filter((v) => v > line).length})
+              Bateu ({overCount})
             </span>
             <span>
               <span className="legend-dot under" />
-              Abaixo ({sample.filter((v) => v <= line).length})
+              Abaixo ({sample.length - overCount})
             </span>
           </div>
         </div>
 
         <div className="plot-wrap">
           <div className="avg-line-layer" aria-hidden="true">
-            <div className="avg-line" style={{ bottom: `${linePercent}%` }}>
-              <span className="avg-tag">
-                Linha {line.toLocaleString('pt-BR')}
-              </span>
-            </div>
+            <div className="avg-line" style={{ bottom: `${linePercent}%` }} />
           </div>
           <div
             className="plot"

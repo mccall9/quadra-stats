@@ -1,12 +1,48 @@
 ﻿const site = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const common = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
 
-type Team = { id: string; abbreviation: string; displayName: string };
-type Competitor = { team: Team; score?: string | { displayValue: string } };
-type Competition = { competitors: Competitor[]; status?: { type: { state: string } } };
-type Athlete = { id: string; displayName: string };
+type Team = {
+  id: string;
+  abbreviation: string;
+  displayName: string;
+  shortDisplayName?: string;
+  logo?: string;
+};
+type Competitor = {
+  homeAway?: string;
+  winner?: boolean;
+  team: Team;
+  score?: string | { displayValue: string };
+};
+type Competition = {
+  competitors: Competitor[];
+  status?: { type: { state: string; shortDetail?: string } };
+};
+type Athlete = {
+  id: string;
+  displayName: string;
+  position?: { abbreviation?: string };
+  headshot?: { href?: string };
+};
 type Event = { id: string; date: string; competitions: Competition[] };
+
+export type TeamSide = {
+  id: string;
+  abbr: string;
+  name: string;
+  shortName: string;
+  score: string;
+  winner: boolean;
+  logo: string;
+};
+
 export type Game = ReturnType<typeof formatGame>;
+export type PlayerInfo = {
+  id: string;
+  displayName: string;
+  position: string;
+  headshot: string;
+};
 export type Performance = { id: string; opponent: string; date: string; values: number[] };
 
 async function request<T>(url: string, revalidate: number): Promise<T | null> {
@@ -16,24 +52,51 @@ async function request<T>(url: string, revalidate: number): Promise<T | null> {
   return response.json() as Promise<T>;
 }
 
+function teamLogoUrl(team: Team) {
+  return team.logo || `https://a.espncdn.com/i/teamlogos/nba/500/${team.abbreviation.toLowerCase()}.png`;
+}
+
 function formatGame(event: Event) {
   const competition = event.competitions[0];
-  const teams = competition.competitors;
+  const state = competition.status?.type.state ?? 'pre';
+  const statusDetail = competition.status?.type.shortDetail ?? '';
+  const sides: TeamSide[] = competition.competitors.map((c) => ({
+    id: c.team.id,
+    abbr: c.team.abbreviation,
+    name: c.team.displayName,
+    shortName: c.team.shortDisplayName || c.team.displayName,
+    score: state !== 'pre'
+      ? (typeof c.score === 'string' ? c.score : c.score?.displayValue) ?? ''
+      : '',
+    winner: Boolean(c.winner),
+    logo: teamLogoUrl(c.team),
+  }));
+
   return {
     id: event.id,
     date: event.date,
-    label: teams.map(({team}) => team.displayName).join(' × '),
-    teams: teams.map(({team}) => team.abbreviation).join(' / '),
-    score: competition.status?.type.state !== 'pre'
-      ? teams.map(({score}) => typeof score === 'string' ? score : score?.displayValue).filter(Boolean).join(' – ')
-      : '',
+    state,
+    statusDetail,
+    sides,
+    label: sides.map((s) => s.name).join(' × '),
+    teams: sides.map((s) => s.abbr).join(' / '),
+    score: state !== 'pre' ? sides.map((s) => s.score).filter(Boolean).join(' – ') : '',
   };
 }
 
 export async function listGames(date: string) {
-  const data = await request<{events: Event[]}>(site + '/scoreboard?dates=' + date.replaceAll('-', ''), 60);
+  const data = await request<{ events: Event[] }>(site + '/scoreboard?dates=' + date.replaceAll('-', ''), 60);
   if (!data) throw new Error('Calendário indisponível.');
   return (data.events ?? []).map(formatGame);
+}
+
+function mapAthlete(a: Athlete): PlayerInfo {
+  return {
+    id: a.id,
+    displayName: a.displayName,
+    position: a.position?.abbreviation ?? '',
+    headshot: a.headshot?.href || `https://a.espncdn.com/i/headshots/nba/players/full/${a.id}.png`,
+  };
 }
 
 export async function getMatch(id: string) {
@@ -44,14 +107,21 @@ export async function getMatch(id: string) {
   }>(site + '/summary?event=' + id, 60);
   if (!data?.header?.competitions?.length) return null;
   const game = formatGame({ ...data.header, id, date: data.header.date ?? '' });
-  const boxPlayers = data.boxscore?.players?.flatMap(team => team.statistics.flatMap(group => group.athletes.map(row => row.athlete))) ?? [];
-  const players = boxPlayers.length ? boxPlayers : (await Promise.all(
-    data.header.competitions[0].competitors.map(async ({team}) => {
-      const roster = await request<{ athletes?: Athlete[] }>(site + '/teams/' + team.id + '/roster', 3600);
-      return roster?.athletes ?? [];
-    }),
-  )).flat();
-  return { game, players: [...new Map(players.map(player => [player.id, player])).values()] };
+  const boxPlayers =
+    data.boxscore?.players?.flatMap((team) =>
+      team.statistics.flatMap((group) => group.athletes.map((row) => mapAthlete(row.athlete))),
+    ) ?? [];
+  const players = boxPlayers.length
+    ? boxPlayers
+    : (
+        await Promise.all(
+          data.header.competitions[0].competitors.map(async ({ team }) => {
+            const roster = await request<{ athletes?: Athlete[] }>(site + '/teams/' + team.id + '/roster', 3600);
+            return (roster?.athletes ?? []).map(mapAthlete);
+          }),
+        )
+      ).flat();
+  return { game, players: [...new Map(players.map((player) => [player.id, player])).values()] };
 }
 
 export async function getHistory(id: string): Promise<Performance[]> {
@@ -61,13 +131,13 @@ export async function getHistory(id: string): Promise<Performance[]> {
     seasonTypes?: { displayName: string; categories: { events: { eventId: string; stats: string[] }[] }[] }[];
   }>(common + '/athletes/' + id + '/gamelog', 300);
   if (!data?.seasonTypes) return [];
-  const regular = data.seasonTypes.find(season => season.displayName.includes('Regular Season'));
-  const columns = ['points', 'totalRebounds', 'assists'].map(key => data.names.indexOf(key));
+  const regular = data.seasonTypes.find((season) => season.displayName.includes('Regular Season'));
+  const columns = ['points', 'totalRebounds', 'assists'].map((key) => data.names.indexOf(key));
   if (columns.includes(-1)) return [];
   const games = new Map<string, Performance>();
-  for (const row of regular?.categories.flatMap(category => category.events) ?? []) {
+  for (const row of regular?.categories.flatMap((category) => category.events) ?? []) {
     const event = data.events[row.eventId];
-    const values = columns.map(index => Number.parseInt(row.stats[index], 10));
+    const values = columns.map((index) => Number.parseInt(row.stats[index], 10));
     if (event?.opponent && values.every(Number.isFinite)) {
       games.set(row.eventId, { id: row.eventId, date: event.gameDate, opponent: event.opponent.abbreviation, values });
     }

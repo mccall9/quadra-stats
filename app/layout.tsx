@@ -14,12 +14,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <header className="site-header">
           <nav className="site-nav">
             <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden="true">◈</span>
-              <span>Quadra Stats</span>
+              <span className="brand-mark" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="8" width="3" height="6" rx="1" fill="currentColor" />
+                  <rect x="6.5" y="4" width="3" height="10" rx="1" fill="currentColor" />
+                  <rect x="11" y="2" width="3" height="12" rx="1" fill="currentColor" />
+                </svg>
+              </span>
+              <span className="brand-text">
+                QUADRA <span className="brand-accent">STATS</span>
+              </span>
             </Link>
             <span className="nav-pill">
               <span className="nav-dot" aria-hidden="true" />
-              NBA · ESPN
+              NBA · Dados ao vivo
             </span>
           </nav>
         </header>

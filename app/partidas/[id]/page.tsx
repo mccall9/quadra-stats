@@ -1,12 +1,9 @@
 ﻿import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getHistory, getMatch } from '../../../lib/games';
+import { AvatarImage } from '../../avatar-image';
 import { PlayerPanel } from './player-panel';
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? '') + (parts[parts.length - 1]?.[0] ?? '')).toUpperCase();
-}
+import { PlayerSidebar } from './player-sidebar';
 
 export default async function Match({
   params,
@@ -34,6 +31,7 @@ export default async function Match({
   const { game, players } = match;
   const selected = players.find((player) => player.id === jogador) ?? players[0];
   const history = selected ? await getHistory(selected.id).catch(() => null) : [];
+  const [away, home] = game.sides;
 
   return (
     <>
@@ -42,44 +40,53 @@ export default async function Match({
       </Link>
 
       <section className="match-banner">
-        <div>
-          <div className="eyebrow">{game.teams}</div>
-          <h1>{game.label}</h1>
+        <div className="match-teams">
+          {away && (
+            <div className={`match-side ${away.winner ? 'winner' : ''}`}>
+              <AvatarImage
+                src={away.logo}
+                alt={away.name}
+                fallback={away.abbr}
+                className="match-logo"
+              />
+              <div>
+                <div className="match-abbr">{away.abbr}</div>
+                <div className="match-name">{away.shortName}</div>
+              </div>
+              {away.score !== '' && <span className="match-side-score">{away.score}</span>}
+            </div>
+          )}
+
+          <span className="match-vs">×</span>
+
+          {home && (
+            <div className={`match-side ${home.winner ? 'winner' : ''}`}>
+              {home.score !== '' && <span className="match-side-score">{home.score}</span>}
+              <div className="match-side-right">
+                <div className="match-abbr">{home.abbr}</div>
+                <div className="match-name">{home.shortName}</div>
+              </div>
+              <AvatarImage
+                src={home.logo}
+                alt={home.name}
+                fallback={home.abbr}
+                className="match-logo"
+              />
+            </div>
+          )}
         </div>
-        {game.score && (
-          <div className="match-score-box">
-            <span className="status-pill final">Placar</span>
-            <div className="match-score-value">{game.score}</div>
-          </div>
-        )}
       </section>
 
       <div className="match-layout">
-        <aside className="panel">
-          <div className="panel-header">
-            <h3>Jogadores</h3>
-            <span className="count-badge">{players.length}</span>
-          </div>
-          <div className="players-list">
-            {players.map((player) => (
-              <Link
-                key={player.id}
-                className="player-item"
-                prefetch={false}
-                aria-current={selected?.id === player.id ? 'page' : undefined}
-                href={'?jogador=' + player.id}
-              >
-                <span className="player-avatar" aria-hidden="true">
-                  {getInitials(player.displayName)}
-                </span>
-                <span>{player.displayName}</span>
-              </Link>
-            ))}
-          </div>
-        </aside>
+        <PlayerSidebar players={players} selectedId={selected?.id} />
 
         {selected && history?.length ? (
-          <PlayerPanel key={selected.id} name={selected.displayName} history={history} />
+          <PlayerPanel
+            key={selected.id}
+            player={selected}
+            matchLabel={game.teams}
+            history={history}
+          />
         ) : (
           <div className="state-card">
             <h2>Sem dados disponíveis</h2>
